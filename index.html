@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My First dApp</title>
+    <script src="https://cdn.jsdelivr.net/npm/web3@1.10.0/dist/web3.min.js"></script>
+    <style>
+        body { font-family: sans-serif; padding: 20px; background: #f4f4f4; }
+        div { margin-bottom: 10px; }
+        input { width: 300px; padding: 5px; }
+        button { padding: 8px 12px; cursor: pointer; }
+        #messageDisplay { font-weight: bold; color: #333; }
+    </style>
+</head>
+<body>
+
+    <h2>My Simple dApp</h2>
+
+    <button id="connectButton">Connect MetaMask</button>
+    <hr>
+
+    <h3>1. Write Data to the Blockchain</h3>
+    <div>
+        <input type="text" id="newMessage" placeholder="Enter new message..."/>
+        <button id="setMessageButton">Save</button>
+    </div>
+
+    <h3>2. Read Data from the Blockchain</h3>
+    <div>
+        <button id="getMessageButton">Get Message</button>
+        <p>Current Message: <span id="messageDisplay">... (click to update)</span></p>
+    </div>
+
+    <script>
+        const contractAddress = "0x252edB7faca70a824E319b7d2C79ed538580CE42";
+        const contractABI =  [
+  {
+    "inputs": [
+      {
+        "internalType": "string",
+        "name": "_newMessage",
+        "type": "string"
+      }
+    ],
+    "name": "setMessage",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "getMessage",
+    "outputs": [
+      {
+        "internalType": "string",
+        "name": "",
+        "type": "string"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "message",
+    "outputs": [
+      {
+        "internalType": "string",
+        "name": "",
+        "type": "string"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  }
+];
+        // ------------------------
+
+        let web3;
+        let contract;
+        let userAccount;
+
+        // Елементи DOM
+        const connectBtn = document.getElementById('connectButton');
+        const setMessageBtn = document.getElementById('setMessageButton');
+        const getMessageBtn = document.getElementById('getMessageButton');
+        const messageInput = document.getElementById('newMessage');
+        const messageDiv = document.getElementById('messageDisplay');
+
+        // Підключення до MetaMask
+        connectBtn.onclick = async () => {
+            if (typeof window.ethereum !== 'undefined') {
+                try {
+                    // Запитуємо доступ до гаманця
+                    const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+                    userAccount = accounts[0];
+                    connectBtn.innerText = `Connected: ${userAccount.substring(0, 6)}...`;
+
+                    // Ініціалізуємо web3
+                    web3 = new Web3(window.ethereum);
+
+                    // Ініціалізуємо контракт
+                    contract = new web3.eth.Contract(contractABI, contractAddress);
+                    console.log("Wallet connected, contract initialized.");
+
+                } catch (error) {
+                    console.error("User rejected request:", error);
+                }
+            } else {
+                alert('Please install MetaMask!');
+            }
+        };
+
+        //  Виклик функції читання (get)
+        getMessageBtn.onclick = async () => {
+            if (!contract) return alert('Please connect wallet first!');
+
+            console.log("Calling getMessage()...");
+            try {
+                const result = await contract.methods.getMessage().call();
+                messageDiv.innerText = result;
+                console.log("Received:", result);
+            } catch (error) {
+                console.error("Error reading:", error);
+            }
+        };
+
+        // Виклик функції запису (set)
+        setMessageBtn.onclick = async () => {
+            if (!contract) return alert('Please connect wallet first!');
+
+            const newMessage = messageInput.value;
+            if (!newMessage) return alert('Enter a message!');
+
+            console.log(`Calling setMessage with "${newMessage}"...`);
+
+            // Використовуємо .send() для запису
+            try {
+                await contract.methods.setMessage(newMessage).send({ from: userAccount });
+                alert('Message successfully updated! (It may take time for block confirmation)');
+                messageInput.value = "";
+            } catch (error) {
+                console.error("Error writing:", error);
+                alert("Transaction cancelled or an error occurred.");
+            }
+        };
+
+    </script>
+</body>
+</html>
